@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Inventario - Historial</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <div class="container mt-5">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">📋 Historial de Movimientos de Inventario</h2>
+                <a th:href="@{/movimientos/exportar-csv(productoId=${productoId}, sucursalId=${sucursalId}, fechaInicio=${fechaInicio}, fechaFin=${fechaFin})}" 
+                   class="btn btn-success fw-bold">
+                    📥 Exportar Filtrado a CSV
+                </a>
+            </div>
+            <div class="card-body">
+
+                <form th:action="@{/movimientos}" method="get" class="row g-3 mb-4 bg-white p-3 rounded border">
+                    <div class="col-md-3">
+                        <label for="producto" class="form-label fw-semibold">Producto:</label>
+                        <select name="productoId" id="producto" class="form-select">
+                            <option value="">-- Todos los Productos --</option>
+                            <option th:each="p : ${productos}" th:value="${p.id}" th:text="${p.nombre}" th:selected="${p.id == productoId}"></option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="sucursal" class="form-label fw-semibold">Sucursal:</label>
+                        <select name="sucursalId" id="sucursal" class="form-select">
+                            <option value="">-- Todas las Sucursales --</option>
+                            <option th:each="s : ${sucursales}" th:value="${s.id}" th:text="${s.nombre}" th:selected="${s.id == sucursalId}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="fechaInicio" class="form-label fw-semibold">Fecha Inicio:</label>
+                        <input type="datetime-local" name="fechaInicio" id="fechaInicio" class="form-select" th:value="${fechaInicio}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="fechaFin" class="form-label fw-semibold">Fecha Fin:</label>
+                        <input type="datetime-local" name="fechaFin" id="fechaFin" class="form-select" th:value="${fechaFin}">
+                    </div>
+
+                    <div class="col-md-12 d-flex justify-content-end gap-2">
+                        <a th:href="@{/movimientos}" class="btn btn-secondary">Limpiar Filtros</a>
+                        <button type="submit" class="btn btn-primary px-4">🔍 Buscar</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle border">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Fecha y Hora</th>
+                                <th>Producto</th>
+                                <th>Sucursal</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                                <th>Usuario</th>
+                                <th>Motivo / Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="m : ${movimientos}">
+                                <td th:text="${m.id}" class="fw-bold"></td>
+                                <td th:text="${#temporals.format(m.fechaMovimiento, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${m.producto.nombre}"></td>
+                                <td th:text="${m.sucursal.nombre}"></td>
+                                <td>
+                                    <span th:if="${m.tipo.name() == 'ENTRADA'}" class="badge bg-success">ENTRADA</span>
+                                    <span th:if="${m.tipo.name() == 'SALIDA'}" class="badge bg-danger">SALIDA</span>
+                                    <span th:if="${m.tipo.name() == 'AJUSTE'}" class="badge bg-warning text-dark">AJUSTE</span>
+                                </td>
+                                <td th:text="${m.cantidad}" class="fw-semibold"></td>
+                                <td th:text="${m.usuario}"></td>
+                                <td th:text="${m.motivo}" class="text-muted small"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(movimientos)}">
+                                <td colspan="8" class="text-center text-muted py-4">No se encontraron movimientos con los filtros seleccionados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <nav th:if="${totalPages > 0}" class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="text-muted small" th:text="'Página ' + (${currentPage} + 1) + ' de ' + ${totalPages}"></span>
+                    <ul class="pagination mb-0">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-item page-link" th:href="@{/movimientos(page=${currentPage - 1}, productoId=${productoId}, sucursalId=${sucursalId}, fechaInicio=${fechaInicio}, fechaFin=${fechaFin})}">Anterior</a>
+                        </li>
+                        
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == currentPage} ? 'active'">
+                            <a class="page-link" th:href="@{/movimientos(page=${i}, productoId=${productoId}, sucursalId=${sucursalId}, fechaInicio=${fechaInicio}, fechaFin=${fechaFin})}" th:text="${i + 1}"></a>
+                        </li>
+                        
+                        <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
+                            <a class="page-item page-link" th:href="@{/movimientos(page=${currentPage + 1}, productoId=${productoId}, sucursalId=${sucursalId}, fechaInicio=${fechaInicio}, fechaFin=${fechaFin})}">Siguiente</a>
+                        </li>
+                    </ul>
+                </nav>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
